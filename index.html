@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lingual</title>
+<style>
+body{font-family:Arial; margin:0; padding:0; display:flex; justify-content:center;}
+.container{width:800px; padding:20px; margin-top:20px; border-radius:12px; box-shadow:0 4px 8px rgba(0,0,0,0.1);}
+h2{text-align:center; color:#4caf50;}
+input, select{padding:6px; margin:5px 0; border-radius:6px; border:1px solid #ccc; width:100%;}
+button{padding:8px 15px; border:none; border-radius:6px; cursor:pointer; background:#4caf50; color:white; margin-top:5px; transition: all 0.2s ease;}
+button:hover{background:#45a049; transform:scale(1.05); box-shadow:0 4px 6px rgba(0,0,0,0.2);}
+.word{font-size:20px; color:#0b775e; margin:10px 0;}
+.feedback{margin-top:10px; font-weight:bold;}
+.progress-bar{width:100%; background:#eee; border-radius:6px; overflow:hidden; margin-top:5px;}
+.progress{height:15px; background:#4caf50; width:0%;}
+.hidden{display:none;}
+body.light{background:#f9f9f9; color:#222;}
+.container.light{background:white; color:#222;}
+body.dark{background:#121212; color:#eee;}
+.container.dark{background:#1e1e1e; color:#eee;}
+button.dark{background:#2e7d32; color:white;}
+button.dark:hover{background:#1b5e20;}
+.word.dark{color:#81c784;}
+.feedback.dark{color:#81c784;}
+.progress.dark{background:#81c784;}
+</style>
+</head>
+<body class="light">
+
+<div class="container light" id="registerPage">
+<h2>🌎 Lingual – Sign Up</h2>
+<input id="regUsername" placeholder="Enter username">
+<input id="regPassword" type="password" placeholder="Enter password">
+<button onclick="signUp()">Sign Up</button>
+<p>Already have an account? <button onclick="showLogin()">Login</button></p>
+<button onclick="toggleTheme()">🌙 Dark Mode</button>
+</div>
+
+<div class="container light hidden" id="loginPage">
+<h2>🌎 Lingual – Login</h2>
+<input id="username" placeholder="Enter username">
+<input id="password" type="password" placeholder="Enter password">
+<button onclick="login()">Login</button>
+<p>Don't have an account? <button onclick="showRegister()">Sign Up</button></p>
+<button onclick="toggleTheme()">🌙 Toggle Dark/Light</button>
+</div>
+
+<div class="container light hidden" id="appPage">
+<h2>🌎 Lingual – Multilingual Learning App</h2>
+<button onclick="toggleTheme()">🌙 Toggle Dark/Light</button>
+
+<div>
+<label>Select Language: </label>
+<select id="langSelect" onchange="nextWord()">
+  <option value="english">English</option>
+  <option value="spanish">Spanish</option>
+  <option value="french">French</option>
+  <option value="hindi">Hindi</option>
+</select>
+</div>
+
+<div>
+    <div class="word" id="word">Press "Next Word"</div>
+    <div>Meaning: <span id="meaning">---</span></div>
+    <div>Example: <span id="example">---</span></div>
+    <button onclick="speakSentence()">🔊 Listen</button>
+    <button onclick="startRepeat()">🎤 Repeat</button>
+    <p id="repeatFeedback"></p>
+</div>
+
+<button onclick="nextWord()">Next Word</button>
+
+<hr>
+
+<h3>Quiz</h3>
+<div id="quizWord"></div>
+<input id="quizInput" placeholder="Type the meaning here">
+<button onclick="checkAnswer()">Submit</button>
+<div class="feedback" id="feedback"></div>
+
+<h3>Progress</h3>
+<div class="progress-bar"><div class="progress" id="progressBar"></div></div>
+<p id="progressText"></p>
+</div>
+
+<script>
+let currentUser = '';
+let currentLang = 'english';
+let currentIndex = 0;
+
+if(!localStorage.getItem('users')) localStorage.setItem('users', JSON.stringify({}));
+
+const wordDB = {
+english:[
+{word:"Abundant",meaning:"plentiful",example:"The garden was abundant with flowers."},
+{word:"Diligent",meaning:"hardworking",example:"She is diligent in her studies."},
+{word:"Eloquent",meaning:"fluent in speaking",example:"The speaker was eloquent."},
+{word:"Candid",meaning:"honest",example:"He gave a candid opinion."},
+{word:"Benevolent",meaning:"kind",example:"She is a benevolent teacher."},
+{word:"Frugal",meaning:"thrifty",example:"He lives a frugal lifestyle."},
+{word:"Gregarious",meaning:"sociable",example:"She is very gregarious."},
+{word:"Innovative",meaning:"creative",example:"An innovative solution was proposed."},
+{word:"Meticulous",meaning:"careful",example:"He is meticulous in his work."},
+{word:"Prudent",meaning:"wise",example:"It was a prudent decision."},
+{word:"Resilient",meaning:"able to recover quickly",example:"She is resilient in tough times."},
+{word:"Versatile",meaning:"having many skills",example:"He is versatile in multiple fields."},
+{word:"Ambitious",meaning:"driven to succeed",example:"She is ambitious in her career."},
+{word:"Compassionate",meaning:"caring for others",example:"A compassionate heart helps people."},
+{word:"Conscientious",meaning:"diligent and careful",example:"He is conscientious about deadlines."},
+{word:"Curious",meaning:"eager to learn",example:"The child is curious about everything."},
+{word:"Disciplined",meaning:"controlled and focused",example:"A disciplined student achieves success."},
+{word:"Dynamic",meaning:"energetic and active",example:"She is dynamic in her approach."},
+{word:"Empathetic",meaning:"understanding others' feelings",example:"He is empathetic with his colleagues."},
+{word:"Enthusiastic",meaning:"full of excitement",example:"She is enthusiastic about learning."},
+{word:"Faithful",meaning:"loyal and true",example:"He remained faithful to his friends."},
+{word:"Adaptable",meaning:"able to adjust",example:"A flexible schedule helps productivity."},
+{word:"Generous",meaning:"willing to give",example:"She is generous with her time."},
+{word:"Truthful",meaning:"honest",example:"Being truthful is important."},
+{word:"Imaginative",meaning:"creative",example:"He has an imaginative mind."},
+{word:"Independent",meaning:"self-reliant",example:"She is independent and confident."},
+{word:"Logical",meaning:"rational",example:"He has a logical approach."},
+{word:"Loyal",meaning:"faithful and supportive",example:"A loyal friend is invaluable."},
+{word:"Modest",meaning:"humble",example:"She is modest about her success."},
+{word:"Motivated",meaning:"driven to achieve",example:"He is motivated to learn more."},
+{word:"Observant",meaning:"attentive to details",example:"Be observant of your surroundings."},
+{word:"Optimistic",meaning:"hopeful",example:"He is optimistic about the future."},
+{word:"Organized",meaning:"neat and methodical",example:"An organized desk improves focus."},
+{word:"Patient",meaning:"tolerant and calm",example:"She is patient with beginners."},
+{word:"Persistent",meaning:"determined",example:"Persistence pays off."},
+{word:"Practical",meaning:"realistic",example:"He gives practical advice."},
+{word:"Proactive",meaning:"taking initiative",example:"Be proactive in your work."},
+{word:"Reliable",meaning:"dependable",example:"A reliable person is valued."},
+{word:"Resourceful",meaning:"clever and skilled",example:"She is resourceful in solving problems."},
+{word:"Respectful",meaning:"considerate",example:"Be respectful to everyone."},
+{word:"Responsible",meaning:"accountable",example:"Responsible actions matter."},
+{word:"Sincere",meaning:"genuine",example:"A sincere apology helps relationships."},
+{word:"Supportive",meaning:"helpful",example:"Be supportive to friends."},
+{word:"Talented",meaning:"skilled",example:"He is talented in music."},
+{word:"Thorough",meaning:"careful and complete",example:"Do a thorough review."},
+{word:"Trustworthy",meaning:"can be trusted",example:"A trustworthy person is appreciated."},
+{word:"Understanding",meaning:"compassionate",example:"She is understanding of others."},
+{word:"Valiant",meaning:"brave",example:"A valiant effort was made."},
+{word:"Wise",meaning:"having good judgment",example:"Wise decisions are important."}
+],
+spanish:[
+{word:"Abundante",meaning:"plentiful",example:"El jardín estaba abundante en flores."},
+{word:"Trabajador",meaning:"hardworking",example:"Él es muy trabajador."},
+{word:"Elocuente",meaning:"fluent in speaking",example:"El orador era elocuente."},
+{word:"Sincero",meaning:"honest",example:"Él dio una opinión sincera."},
+{word:"Benevolente",meaning:"kind",example:"Ella es una maestra benevolente."},
+{word:"Frugal",meaning:"thrifty",example:"Lleva un estilo de vida frugal."},
+{word:"Sociable",meaning:"gregarious",example:"Es muy sociable."},
+{word:"Innovador",meaning:"innovative",example:"Una solución innovadora fue propuesta."},
+{word:"Meticuloso",meaning:"meticulous",example:"Es meticuloso en su trabajo."},
+{word:"Prudente",meaning:"prudent",example:"Fue una decisión prudente."},
+{word:"Resistente",meaning:"resilient",example:"Ella es resistente en tiempos difíciles."},
+{word:"Versátil",meaning:"versatile",example:"Él es versátil en muchas habilidades."},
+{word:"Ambicioso",meaning:"ambitious",example:"Ella es ambiciosa en su carrera."},
+{word:"Compasivo",meaning:"compassionate",example:"Un corazón compasivo ayuda a los demás."},
+{word:"Concienzudo",meaning:"conscientious",example:"Él es concienzudo con los plazos."},
+{word:"Curioso",meaning:"curious",example:"El niño es curioso acerca de todo."},
+{word:"Disciplinado",meaning:"disciplined",example:"Un estudiante disciplinado tiene éxito."},
+{word:"Dinámico",meaning:"dynamic",example:"Ella es dinámica en su enfoque."},
+{word:"Empático",meaning:"empathetic",example:"Él es empático con sus colegas."},
+{word:"Entusiasta",meaning:"enthusiastic",example:"Ella está entusiasta por aprender."},
+{word:"Fiel",meaning:"faithful",example:"Él se mantuvo fiel a sus amigos."},
+{word:"Flexible",meaning:"adaptable",example:"Un horario flexible ayuda la productividad."},
+{word:"Generoso",meaning:"generous",example:"Ella es generosa con su tiempo."},
+{word:"Honesto",meaning:"truthful",example:"Ser honesto es importante."},
+{word:"Imaginativo",meaning:"imaginative",example:"Él tiene una mente imaginativa."},
+{word:"Independiente",meaning:"independent",example:"Ella es independiente y confiada."},
+{word:"Lógico",meaning:"logical",example:"Él tiene un enfoque lógico."},
+{word:"Leal",meaning:"loyal",example:"Un amigo leal es invaluable."},
+{word:"Modesto",meaning:"modest",example:"Ella es modesta acerca de su éxito."},
+{word:"Motivado",meaning:"motivated",example:"Él está motivado a aprender más."},
+{word:"Observador",meaning:"observant",example:"Sé observador con los detalles."},
+{word:"Optimista",meaning:"optimistic",example:"Él es optimista sobre el futuro."},
+{word:"Organizado",meaning:"organized",example:"Un escritorio organizado mejora el enfoque."},
+{word:"Paciente",meaning:"patient",example:"Ella es paciente con los principiantes."},
+{word:"Persistente",meaning:"persistent",example:"La persistencia da frutos."},
+{word:"Práctico",meaning:"practical",example:"Él da consejos prácticos."},
+{word:"Proactivo",meaning:"proactive",example:"Sé proactivo en tus tareas."},
+{word:"Confiable",meaning:"reliable",example:"Una persona confiable genera confianza."},
+{word:"Ingenioso",meaning:"resourceful",example:"Ella es ingeniosa resolviendo problemas."},
+{word:"Respetuoso",meaning:"respectful",example:"Sé respetuoso con todos."},
+{word:"Responsable",meaning:"responsible",example:"Las acciones responsables importan."},
+{word:"Sincero",meaning:"sincere",example:"Una disculpa sincera ayuda relaciones."},
+{word:"Solidario",meaning:"supportive",example:"Sé solidario con amigos."},
+{word:"Talentoso",meaning:"talented",example:"Él es talentoso en música."},
+{word:"Minucioso",meaning:"thorough",example:"Haz una revisión minuciosa."},
+{word:"Confiable",meaning:"trustworthy",example:"Una persona confiable es valorada."},
+{word:"Comprensivo",meaning:"understanding",example:"Ella es comprensiva con los demás."},
+{word:"Valiente",meaning:"valiant",example:"Un esfuerzo valiente fue hecho."},
+{word:"Sabio",meaning:"wise",example:"Decisiones sabias son importantes."}
+],
+french:[
+{word:"Abondant",meaning:"plentiful",example:"Le jardin était abondant en fleurs."},
+{word:"Assidu",meaning:"hardworking",example:"Elle est assidue dans ses études."},
+{word:"Éloquent",meaning:"fluent in speaking",example:"Le conférencier était éloquent."},
+{word:"Franc",meaning:"honest",example:"Il a donné un avis franc."},
+{word:"Benevole",meaning:"kind",example:"Elle est une enseignante benevole."},
+{word:"Frugal",meaning:"thrifty",example:"Il mène une vie frugale."},
+{word:"Sociable",meaning:"gregarious",example:"Elle est très sociable."},
+{word:"Innovant",meaning:"innovative",example:"Une solution innovante a été proposée."},
+{word:"Méticuleux",meaning:"meticulous",example:"Il est méticuleux dans son travail."},
+{word:"Prudent",meaning:"prudent",example:"C'était une décision prudente."},
+{word:"Résilient",meaning:"resilient",example:"Elle est résiliente dans les moments difficiles."},
+{word:"Polyvalent",meaning:"versatile",example:"Il est polyvalent dans de nombreuses compétences."},
+{word:"Ambitieux",meaning:"ambitious",example:"Elle est ambitieuse dans sa carrière."},
+{word:"Compatissant",meaning:"compassionate",example:"Un cœur compatissant aide les autres."},
+{word:"Consciencieux",meaning:"conscientious",example:"Il est consciencieux avec les délais."},
+{word:"Curieux",meaning:"curious",example:"L'enfant est curieux de tout."},
+{word:"Discipliné",meaning:"disciplined",example:"Un étudiant discipliné réussit."},
+{word:"Dynamique",meaning:"dynamic",example:"Elle est dynamique dans son approche."},
+{word:"Empathique",meaning:"empathetic",example:"Il est empathique avec ses collègues."},
+{word:"Enthousiaste",meaning:"enthusiastic",example:"Elle est enthousiaste à apprendre."},
+{word:"Fidèle",meaning:"faithful",example:"Il est fidèle à ses amis."},
+{word:"Flexible",meaning:"adaptable",example:"Un emploi du temps flexible aide la productivité."},
+{word:"Généreux",meaning:"generous",example:"Elle est généreuse avec son temps."},
+{word:"Honnête",meaning:"truthful",example:"Être honnête est important."},
+{word:"Imaginatif",meaning:"imaginative",example:"Il a un esprit imaginatif."},
+{word:"Indépendant",meaning:"independent",example:"Elle est indépendante et confiante."},
+{word:"Logique",meaning:"logical",example:"Il a une approche logique."},
+{word:"Loyal",meaning:"loyal",example:"Un ami loyal est précieux."},
+{word:"Modeste",meaning:"modest",example:"Elle est modeste au sujet de son succès."},
+{word:"Motivé",meaning:"motivated",example:"Il est motivé à apprendre davantage."},
+{word:"Observateur",meaning:"observant",example:"Soyez observateur des détails."},
+{word:"Optimiste",meaning:"optimistic",example:"Il est optimiste pour l'avenir."},
+{word:"Organisé",meaning:"organized",example:"Un bureau organisé améliore la concentration."},
+{word:"Patient",meaning:"patient",example:"Elle est patiente avec les débutants."},
+{word:"Persévérant",meaning:"persistent",example:"La persévérance paie."},
+{word:"Pratique",meaning:"practical",example:"Il donne des conseils pratiques."},
+{word:"Proactif",meaning:"proactive",example:"Soyez proactif dans vos tâches."},
+{word:"Fiable",meaning:"reliable",example:"Une personne fiable est appréciée."},
+{word:"Ingénieux",meaning:"resourceful",example:"Elle est ingénieuse pour résoudre des problèmes."},
+{word:"Respectueux",meaning:"respectful",example:"Soyez respectueux envers tous."},
+{word:"Responsable",meaning:"responsible",example:"Les actions responsables comptent."},
+{word:"Sincère",meaning:"sincere",example:"Des excuses sincères aident les relations."},
+{word:"Soutenant",meaning:"supportive",example:"Soyez soutenant envers les amis."},
+{word:"Talentueux",meaning:"talented",example:"Il est talentueux en musique."},
+{word:"Minutieux",meaning:"thorough",example:"Faites un contrôle minutieux."},
+{word:"Digne de confiance",meaning:"trustworthy",example:"Une personne digne de confiance est valorisée."},
+{word:"Compréhensif",meaning:"understanding",example:"Elle est compréhensive envers les autres."},
+{word:"Courageux",meaning:"valiant",example:"Un effort courageux a été fait."},
+{word:"Sage",meaning:"wise",example:"Des décisions sages sont importantes."}
+],
+hindi:[
+{word:"प्रचुर",meaning:"plentiful",example:"बगीचा फूलों से प्रचुर था।"},
+{word:"मेहनती",meaning:"hardworking",example:"वह अपनी पढ़ाई में मेहनती है।"},
+{word:"वाक्पटु",meaning:"fluent in speaking",example:"वक्ता बहुत वाक्पटु था।"},
+{word:"ईमानदार",meaning:"honest",example:"उसने ईमानदार राय दी।"},
+{word:"दयालु",meaning:"kind",example:"वह एक दयालु शिक्षक है।"},
+{word:"मितव्ययी",meaning:"thrifty",example:"वह मितव्ययी जीवन जीता है।"},
+{word:"मिलनसार",meaning:"gregarious",example:"वह बहुत मिलनसार है।"},
+{word:"नवोन्मेषी",meaning:"innovative",example:"उन्होंने एक नवोन्मेषी समाधान प्रस्तुत किया।"},
+{word:"सावधान",meaning:"meticulous",example:"वह अपने काम में सावधान है।"},
+{word:"सतर्क",meaning:"prudent",example:"यह एक सतर्क निर्णय था।"},
+{word:"स्थायी",meaning:"resilient",example:"वह कठिन समय में स्थायी है।"},
+{word:"बहुमुखी",meaning:"versatile",example:"वह कई कौशलों में बहुमुखी है।"},
+{word:"महत्वाकांक्षी",meaning:"ambitious",example:"वह अपने करियर में महत्वाकांक्षी है।"},
+{word:"सहानुभूतिपूर्ण",meaning:"compassionate",example:"सहानुभूतिपूर्ण दिल दूसरों की मदद करता है।"},
+{word:"जिम्मेदार",meaning:"conscientious",example:"वह समय सीमा के प्रति जिम्मेदार है।"},
+{word:"जिज्ञासु",meaning:"curious",example:"बच्चा हर चीज के प्रति जिज्ञासु है।"},
+{word:"अनुशासित",meaning:"disciplined",example:"अनुशासित छात्र सफल होता है।"},
+{word:"गतिशील",meaning:"dynamic",example:"वह अपने दृष्टिकोण में गतिशील है।"},
+{word:"सहानुभूतिपूर्ण",meaning:"empathetic",example:"वह सहकर्मियों के प्रति सहानुभूतिपूर्ण है।"},
+{word:"उत्साही",meaning:"enthusiastic",example:"वह सीखने के लिए उत्साही है।"},
+{word:"विश्वासी",meaning:"faithful",example:"वह अपने दोस्तों के प्रति विश्वासी रहा।"},
+{word:"लचीला",meaning:"flexible",example:"लचीला समय सारिणी उत्पादकता में मदद करता है।"},
+{word:"उदार",meaning:"generous",example:"वह अपने समय में उदार है।"},
+{word:"ईमानदार",meaning:"truthful",example:"ईमानदार होना महत्वपूर्ण है।"},
+{word:"कल्पनाशील",meaning:"imaginative",example:"वह कल्पनाशील दिमाग का मालिक है।"},
+{word:"स्वतंत्र",meaning:"independent",example:"वह स्वतंत्र और आत्मविश्वासी है।"},
+{word:"तार्किक",meaning:"logical",example:"उसका दृष्टिकोण तार्किक है।"},
+{word:"निष्ठावान",meaning:"loyal",example:"निष्ठावान मित्र अनमोल है।"},
+{word:"विनम्र",meaning:"modest",example:"वह अपनी सफलता के बारे में विनम्र है।"},
+{word:"प्रेरित",meaning:"motivated",example:"वह अधिक सीखने के लिए प्रेरित है।"},
+{word:"पर्यवेक्षक",meaning:"observant",example:"विवरणों पर पर्यवेक्षक बनें।"},
+{word:"आशावादी",meaning:"optimistic",example:"वह भविष्य के प्रति आशावादी है।"},
+{word:"संगठित",meaning:"organized",example:"संगठित डेस्क ध्यान बढ़ाता है।"},
+{word:"धैर्यवान",meaning:"patient",example:"वह शुरुआती लोगों के प्रति धैर्यवान है।"},
+{word:"दृढ़",meaning:"persistent",example:"दृढ़ता सफल होती है।"},
+{word:"व्यावहारिक",meaning:"practical",example:"वह व्यावहारिक सलाह देता है।"},
+{word:"सक्रिय",meaning:"proactive",example:"अपनी जिम्मेदारियों में सक्रिय रहें।"},
+{word:"विश्वसनीय",meaning:"reliable",example:"विश्वसनीय व्यक्ति की कदर होती है।"},
+{word:"संसाधनशील",meaning:"resourceful",example:"वह समस्याओं का समाधान करने में संसाधनशील है।"},
+{word:"सम्मानजनक",meaning:"respectful",example:"सबके प्रति सम्मानजनक रहें।"},
+{word:"जिम्मेदार",meaning:"responsible",example:"जिम्मेदार कार्य महत्वपूर्ण हैं।"},
+{word:"ईमानदार",meaning:"sincere",example:"सच्ची माफी रिश्तों में मदद करती है।"},
+{word:"सहायक",meaning:"supportive",example:"मित्रों के प्रति सहायक बनें।"},
+{word:"प्रतिभाशाली",meaning:"talented",example:"वह संगीत में प्रतिभाशाली है।"},
+{word:"विस्तृत",meaning:"thorough",example:"विस्तृत जाँच करें।"},
+{word:"भरोसेमंद",meaning:"trustworthy",example:"भरोसेमंद व्यक्ति मूल्यवान होता है।"},
+{word:"समझदार",meaning:"understanding",example:"वह दूसरों के प्रति समझदार है।"},
+{word:"साहसी",meaning:"valiant",example:"साहसी प्रयास किया गया।"},
+{word:"बुद्धिमान",meaning:"wise",example:"बुद्धिमान निर्णय महत्वपूर्ण हैं।"}
+],
+};
+
+function showRegister(){document.getElementById('registerPage').classList.remove('hidden'); document.getElementById('loginPage').classList.add('hidden');}
+function showLogin(){document.getElementById('loginPage').classList.remove('hidden'); document.getElementById('registerPage').classList.add('hidden');}
+
+function signUp(){
+  const username=document.getElementById('regUsername').value.trim();
+  const password=document.getElementById('regPassword').value;
+  if(!username || !password) return alert('Enter username and password');
+  const strongPassword=/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*]).{8,}$/;
+  if(!strongPassword.test(password)){
+    return alert('Password must be at least 8 characters with uppercase, lowercase, number & special character.');
+  }
+  const users=JSON.parse(localStorage.getItem('users'));
+  if(users[username]) return alert('Username exists!');
+  users[username]={password:password, progress:{english:0, spanish:0, french:0, hindi:0}};
+  localStorage.setItem('users', JSON.stringify(users));
+  alert('Account created! Login now.');
+  showLogin();
+}
+
+function login(){
+  const username=document.getElementById('username').value.trim();
+  const password=document.getElementById('password').value;
+  const users=JSON.parse(localStorage.getItem('users'));
+  if(!users[username]) return alert('User not found!');
+  if(users[username].password!==password) return alert('Incorrect password!');
+  currentUser=username;
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('registerPage').classList.add('hidden');
+  document.getElementById('appPage').classList.remove('hidden');
+  updateProgress();
+  nextWord();
+}
+
+function nextWord(){
+  currentLang=document.getElementById("langSelect").value;
+  const words=wordDB[currentLang];
+  currentIndex=Math.floor(Math.random()*words.length);
+  const w=words[currentIndex];
+  document.getElementById("word").innerText=w.word;
+  document.getElementById("meaning").innerText=w.meaning;
+  document.getElementById("example").innerText=w.example;
+  document.getElementById("quizWord").innerText="What is the meaning of '"+w.word+"'?";
+  document.getElementById("quizInput").value="";
+  document.getElementById("feedback").innerText="";
+}
+
+function checkAnswer(){
+  const answer=document.getElementById("quizInput").value.trim().toLowerCase();
+  const correct=wordDB[currentLang][currentIndex].meaning.toLowerCase();
+  const fb=document.getElementById("feedback");
+  const users=JSON.parse(localStorage.getItem('users'));
+  if(answer===correct){
+    fb.innerText="✅ Correct!";
+    fb.style.color="#4caf50";
+    users[currentUser].progress[currentLang]++;
+  } else {
+    fb.innerText="❌ Wrong! Correct: "+wordDB[currentLang][currentIndex].meaning;
+    fb.style.color="#f44336";
+  }
+  localStorage.setItem('users', JSON.stringify(users));
+  updateProgress();
+}
+
+function updateProgress(){
+  const users=JSON.parse(localStorage.getItem('users'));
+  const learned=users[currentUser].progress[currentLang];
+  const total=wordDB[currentLang].length;
+  const percent=Math.min((learned/total)*100,100);
+  document.getElementById("progressBar").style.width=percent+"%";
+  document.getElementById("progressText").innerText=`Progress in ${currentLang}: ${learned}/${total} words (${Math.floor(percent)}%)`;
+}
+
+function speakSentence(){
+  const text=wordDB[currentLang][currentIndex].example;
+  const utter=new SpeechSynthesisUtterance(text);
+  if(currentLang==='english') utter.lang='en-US';
+  else if(currentLang==='spanish') utter.lang='es-ES';
+  else if(currentLang==='french') utter.lang='fr-FR';
+  else if(currentLang==='hindi') utter.lang='hi-IN';
+  window.speechSynthesis.speak(utter);
+}
+
+function startRepeat(){
+  if(!('webkitSpeechRecognition' in window)){
+    alert('Your browser does not support speech recognition.');
+    return;
+  }
+  const recognition=new webkitSpeechRecognition();
+  recognition.lang=currentLang==='english'?'en-US':currentLang==='spanish'?'es-ES':currentLang==='french'?'fr-FR':'hi-IN';
+  recognition.interimResults=false;
+  recognition.maxAlternatives=1;
+  recognition.onresult=function(event){
+    const userText=event.results[0][0].transcript;
+    const original=wordDB[currentLang][currentIndex].example;
+    let feedback=document.getElementById('repeatFeedback');
+    if(userText.toLowerCase().trim()===original.toLowerCase().trim()){
+      feedback.innerText="✅ Great! Perfect repetition!";
+      feedback.style.color="#4caf50";
+    } else {
+      feedback.innerText="❌ Try again. You said: "+userText;
+      feedback.style.color="#f44336";
+    }
+  };
+  recognition.onerror=function(event){
+    alert("Error in recognition: "+event.error);
+  };
+  recognition.start();
+}
+
+function toggleTheme(){
+  const body=document.body;
+  const containers=document.querySelectorAll('.container');
+  const buttons=document.querySelectorAll('button');
+  if(body.classList.contains('light')){
+    body.classList.replace('light','dark');
+    containers.forEach(c=>c.classList.replace('light','dark'));
+    buttons.forEach(b=>b.classList.add('dark'));
+  } else {
+    body.classList.replace('dark','light');
+    containers.forEach(c=>c.classList.replace('dark','light'));
+    buttons.forEach(b=>b.classList.remove('dark'));
+  }
+}
+</script>
+</body>
+</html>
+
+
